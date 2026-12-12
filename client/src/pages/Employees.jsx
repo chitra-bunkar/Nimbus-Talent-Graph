@@ -15,6 +15,10 @@ export default function Employees() {
   const [department, setDepartment] = useState('all');
   const [availability, setAvailability] = useState('all');
   const [skill, setSkill] = useState('all');
+  const [category, setCategory] = useState('all');
+  const [minLevel, setMinLevel] = useState('');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [sort, setSort] = useState('name');
   const [view, setView] = useState('grid');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -23,7 +27,22 @@ export default function Employees() {
   const [toast, setToast] = useState(null);
 
   const meta = useApi(() => api.get('/meta'));
-  const list = useApi(() => api.get(`/employees${qs({ q, department, availability, skill })}`), [q, department, availability, skill]);
+  const list = useApi(
+    () => api.get(`/employees${qs({ q, department, availability, skill, category, min_level: minLevel, verified: verifiedOnly ? '1' : '', sort })}`),
+    [q, department, availability, skill, category, minLevel, verifiedOnly, sort]
+  );
+
+  const clearAll = () => {
+    applySearch('');
+    setDepartment('all');
+    setAvailability('all');
+    setSkill('all');
+    setCategory('all');
+    setMinLevel('');
+    setVerifiedOnly(false);
+    setSort('name');
+  };
+  const activeCount = [q, department !== 'all', availability !== 'all', skill !== 'all', category !== 'all', minLevel, verifiedOnly].filter(Boolean).length;
 
   const applySearch = (value) => {
     setQ(value);
@@ -81,12 +100,35 @@ export default function Employees() {
             <button onClick={() => setView('table')} className={`rounded-lg p-1.5 ${view === 'table' ? 'bg-brand-50 text-brand-600' : 'text-ink-400 hover:text-ink-600'}`} aria-label="Table view"><Rows3 size={16} /></button>
           </div>
         </div>
-        {(q || department !== 'all' || availability !== 'all' || skill !== 'all') && (
-          <div className="mt-2 flex items-center gap-2 text-xs text-ink-500">
-            <span>Filters active</span>
-            <button onClick={() => { applySearch(''); setDepartment('all'); setAvailability('all'); setSkill('all'); }} className="font-medium text-brand-600 hover:underline">Clear all</button>
-          </div>
-        )}
+
+        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-ink-100 pt-2">
+          <span className="hidden text-[11px] font-semibold uppercase tracking-wider text-ink-400 sm:block">Advanced</span>
+          <Select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Skill category" className="w-auto min-w-36 flex-1 sm:flex-none">
+            <option value="all">Any category</option>
+            {Object.entries(meta.data?.categories ?? {}).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </Select>
+          <Select value={minLevel} onChange={(e) => setMinLevel(e.target.value)} aria-label="Minimum proficiency" className="w-auto min-w-32 flex-1 sm:flex-none">
+            <option value="">Any level</option>
+            <option value="2">Intermediate+</option>
+            <option value="3">Advanced+</option>
+            <option value="4">Expert only</option>
+          </Select>
+          <label className="flex items-center gap-1.5 rounded-xl border border-ink-200 px-2.5 py-2 text-xs text-ink-600">
+            <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-ink-300 text-emerald-600 focus:ring-emerald-500" />
+            Verified only
+          </label>
+          <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" className="w-auto min-w-32 flex-1 sm:flex-none">
+            <option value="name">Sort: name</option>
+            <option value="skills">Sort: most skills</option>
+            <option value="verified">Sort: most verified</option>
+            <option value="availability">Sort: availability</option>
+          </Select>
+          {activeCount > 0 ? (
+            <button onClick={clearAll} className="ml-auto text-xs font-medium text-brand-600 hover:underline">
+              Clear all ({activeCount})
+            </button>
+          ) : null}
+        </div>
       </Card>
 
       {list.loading ? (
@@ -94,7 +136,7 @@ export default function Employees() {
       ) : list.error ? (
         <Card><ErrorState error={list.error} onRetry={list.refetch} /></Card>
       ) : list.data.employees.length === 0 ? (
-        <Card><EmptyState icon={Users} title="No employees match those filters" message="Try clearing the search or filters." action={<Button variant="secondary" onClick={() => { applySearch(''); setDepartment('all'); setAvailability('all'); setSkill('all'); }}>Clear filters</Button>} /></Card>
+        <Card><EmptyState icon={Users} title="No employees match those filters" message="Try clearing the search or filters." action={<Button variant="secondary" onClick={clearAll}>Clear filters</Button>} /></Card>
       ) : view === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.data.employees.map((e) => (

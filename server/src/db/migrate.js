@@ -5,8 +5,11 @@ import { db, all, get, insert } from './connection.js';
 import { SKILLS } from './seed/skills.js';
 import { EMPLOYEES } from './seed/people.js';
 import { PROJECTS, INTERESTS } from './seed/projects.js';
+import { LEARNING_RESOURCES } from './seed/learning.js';
+import { CONTRIBUTIONS } from './seed/contributions.js';
 
 const TABLES_IN_DELETE_ORDER = [
+  'learning_enrollments', 'learning_resources', 'contributions',
   'extraction_log', 'skill_gap_actions', 'interests', 'assignments',
   'match_results', 'match_runs', 'project_requirements', 'project_roles',
   'projects', 'certificates', 'employee_projects', 'employee_skills',
@@ -175,7 +178,53 @@ export function migrate({ fresh = false, seedIfEmpty = false } = {}) {
   if (fresh) wipe();
   let seeded = null;
   if (fresh || (seedIfEmpty && !isSeeded())) seeded = seedDatabase();
+  ensureReferenceData();
   return { seeded, seededNow: isSeeded() };
+}
+
+/**
+ * Reference data that must exist even on an already-seeded database.
+ * Idempotent: it only inserts when the table is empty.
+ */
+export function ensureReferenceData() {
+  const nameByKey = new Map(SKILLS.map((s) => [s.key, s.name]));
+
+  if (get('SELECT COUNT(*) AS c FROM learning_resources').c === 0) {
+    for (const r of LEARNING_RESOURCES) {
+      const skill = get('SELECT id FROM skills WHERE canonical_name = ?', nameByKey.get(r.skillKey) ?? '__none__');
+      insert('learning_resources', {
+        title: r.title,
+        provider: r.provider ?? null,
+        url: r.url ?? null,
+        skill_id: skill?.id ?? null,
+        level: r.level ?? null,
+        hours: r.hours ?? null,
+        cost_type: r.costType ?? 'free',
+        description: r.description ?? null,
+      });
+    }
+  }
+
+  if (get('SELECT COUNT(*) AS c FROM contributions').c === 0) {
+    for (const c of CONTRIBUTIONS) {
+      const emp = get('SELECT id FROM employees WHERE emp_code = ?', c.empCode);
+      if (!emp) continue;
+      insert('contributions', {
+        employee_id: emp.id,
+        title: c.title,
+        role: c.role ?? null,
+        project_ref: c.projectRef ?? null,
+        description: c.description ?? null,
+        impact_metric: c.impactMetric ?? null,
+        impact_value: c.impactValue ?? null,
+        hours: c.hours ?? null,
+        recognition: c.recognition ?? null,
+        start_date: c.startDate ?? null,
+        end_date: c.endDate ?? null,
+        artifact_url: c.artifactUrl ?? null,
+      });
+    }
+  }
 }
 
 // CLI: node src/db/migrate.js --fresh

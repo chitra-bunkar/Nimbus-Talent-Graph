@@ -20,9 +20,12 @@ import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton, Toast } from '../c
 import { ProficiencyDots, SourceBadge } from '../components/skills/SkillBadge.jsx';
 import SkillFormModal, { ExperienceFormModal } from '../components/employees/SkillFormModal.jsx';
 import EmployeeFormModal from '../components/employees/EmployeeFormModal.jsx';
+import IntelligencePanel from '../components/employees/IntelligencePanel.jsx';
+import LearningPanel from '../components/employees/LearningPanel.jsx';
+import ContributionsSection from '../components/employees/ContributionsSection.jsx';
 import { AVAILABILITY_LABELS, AVAILABILITY_TONE, shortDate } from '../lib/format.js';
 
-const TABS = ['Overview', 'Skills', 'Projects & certificates', 'Opportunities'];
+const TABS = ['Overview', 'Skills', 'Intelligence', 'Learning', 'Projects & certificates', 'Opportunities'];
 
 export default function EmployeeProfile() {
   const { id } = useParams();
@@ -38,6 +41,8 @@ export default function EmployeeProfile() {
   const profile = useApi(() => api.get(`/employees/${id}`), [id]);
   const meta = useApi(() => api.get('/meta'));
   const opportunities = useApi(() => api.get(`/employees/${id}/opportunities`), [id], { skip: tab !== 'Opportunities' });
+  const intelligence = useApi(() => api.get(`/employees/${id}/intelligence`), [id], { skip: tab !== 'Intelligence' });
+  const learning = useApi(() => api.get(`/employees/${id}/learning`), [id], { skip: tab !== 'Learning' });
 
   if (profile.loading) return <PageSkeleton />;
   if (profile.error) return <ErrorState error={profile.error} onRetry={profile.refetch} />;
@@ -206,7 +211,9 @@ export default function EmployeeProfile() {
         ) : null}
 
         {tab === 'Projects & certificates' ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            <ContributionsSection contributions={e.contributions ?? []} employeeId={e.id} onChange={profile.refetch} onToast={setToast} />
+            <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader title="Project experience" icon={BriefcaseBusiness} action={<Button size="sm" variant="secondary" onClick={() => setExpModal({ open: true, kind: 'project' })}><Plus size={14} /> Add</Button>} />
               <div className="divide-y divide-ink-100">
@@ -242,7 +249,28 @@ export default function EmployeeProfile() {
                 {e.certificates.length === 0 ? <EmptyState title="No certificates" message="Certificates upgrade a skill from self-reported to verified." /> : null}
               </div>
             </Card>
+            </div>
           </div>
+        ) : null}
+
+        {tab === 'Intelligence' ? (
+          intelligence.loading ? (
+            <Card className="p-6 text-sm text-ink-400">Analysing skills…</Card>
+          ) : intelligence.error ? (
+            <Card><ErrorState error={intelligence.error} onRetry={intelligence.refetch} /></Card>
+          ) : (
+            <IntelligencePanel data={intelligence.data} />
+          )
+        ) : null}
+
+        {tab === 'Learning' ? (
+          learning.loading ? (
+            <Card className="p-6 text-sm text-ink-400">Building learning recommendations…</Card>
+          ) : learning.error ? (
+            <Card><ErrorState error={learning.error} onRetry={learning.refetch} /></Card>
+          ) : (
+            <LearningPanel data={learning.data} employeeId={e.id} onChange={learning.refetch} onToast={setToast} />
+          )
         ) : null}
 
         {tab === 'Opportunities' ? (

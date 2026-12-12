@@ -16,6 +16,7 @@ const GROUPS = [
     label: 'Overview',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/analytics', label: 'Workforce Analytics', icon: BarChart3 },
       { to: '/metrics', label: 'Success Metrics', icon: LineChart },
     ],
   },

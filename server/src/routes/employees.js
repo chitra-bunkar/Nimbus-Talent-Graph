@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { all, get, insert, run } from '../db/connection.js';
 import { wrap, badRequest, notFound, requireFields, toInt } from '../lib/http.js';
 import { invalidateDictionary } from '../services/normalizer.js';
+import { skillIntelligence } from '../services/intelligence.js';
+import { recommendLearning } from '../services/learning.js';
 
 const router = Router();
 
@@ -17,7 +19,7 @@ const AVAILABILITY = ['available_now', 'available_4_weeks', 'available_8_weeks',
 router.get(
   '/',
   wrap((req, res) => {
-    const { q, department, skill, availability, status } = req.query;
+    const { q, department, skill, availability, status, category, min_level, verified, source, sort } = req.query;
     const where = [];
     const params = [];
     if (status !== 'all') where.push('e.is_active = 1');
@@ -34,10 +36,6 @@ router.get(
       where.push('e.availability = ?');
       params.push(availability);
     }
-    if (skill && skill !== 'all') {
-      where.push('EXISTS (SELECT 1 FROM employee_skills es WHERE es.employee_id = e.id AND es.skill_id = ?)');
-      params.push(Number(skill));
-    }
     const sql = `SELECT e.* FROM employees e ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY e.emp_code`;
     const employees = all(sql, ...params);
 
@@ -52,19 +50,45 @@ router.get(
       byEmp.get(r.employee_id).push(r);
     }
 
-    res.json({
-      total: employees.length,
-      employees: employees.map((e) => {
-        const skills = byEmp.get(e.id) ?? [];
-        return {
-          ...e,
-          skills,
-          skill_count: skills.length,
-          top_skills: skills.slice(0, 4),
-          verified_count: skills.filter((s) => s.verified).length,
-        };
-      }),
+    // ---- advanced filters: all skill conditions must hold for the SAME skill
+    const minLevel = min_level ? Number(min_level) : 0;
+    const wantsVerified = verified === '1' || verified === 'true';
+    const hasSkillFilters = (skill && skill !== 'all') || (category && category !== 'all') || minLevel || wantsVerified || (source && source !== 'all');
+
+    let rows = employees.map((e) => {
+      const skills = byEmp.get(e.id) ?? [];
+      return {
+        ...e,
+        skills,
+        skill_count: skills.length,
+        top_skills: skills.slice(0, 4),
+        verified_count: skills.filter((s) => s.verified).length,
+      };
     });
+
+    if (hasSkillFilters) {
+      rows = rows.filter((e) =>
+        e.skills.some(
+          (s) =>
+            (!skill || skill === 'all' || s.skill_id === Number(skill)) &&
+            (!category || category === 'all' || s.category === category) &&
+            (!minLevel || s.proficiency >= minLevel) &&
+            (!wantsVerified || s.verified) &&
+            (!source || source === 'all' || s.source_type === source)
+        )
+      );
+    }
+
+    const AV_ORDER = { available_now: 0, available_4_weeks: 1, available_8_weeks: 2, fully_allocated: 3 };
+    const sorters = {
+      name: (a, b) => a.full_name.localeCompare(b.full_name),
+      skills: (a, b) => b.skill_count - a.skill_count || a.full_name.localeCompare(b.full_name),
+      verified: (a, b) => b.verified_count - a.verified_count || a.full_name.localeCompare(b.full_name),
+      availability: (a, b) => (AV_ORDER[a.availability] ?? 9) - (AV_ORDER[b.availability] ?? 9) || a.full_name.localeCompare(b.full_name),
+    };
+    rows.sort(sorters[sort] ?? ((a, b) => a.emp_code.localeCompare(b.emp_code)));
+
+    res.json({ total: rows.length, employees: rows });
   })
 );
 
@@ -86,7 +110,74 @@ router.get(
       `SELECT a.*, p.name AS project_name FROM assignments a JOIN projects p ON p.id = a.project_id WHERE a.employee_id = ? ORDER BY a.id DESC`,
       id
     );
-    res.json({ ...employee, skills, projects, certificates, interests, assignments });
+    const contributions = all('SELECT * FROM contributions WHERE employee_id = ? ORDER BY COALESCE(end_date, start_date) DESC, id DESC', id);
+    res.json({ ...employee, skills, projects, certificates, contributions, interests, assignments });
+  })
+);
+
+// ------------------------------------------------- skill intelligence
+router.get(
+  '/:id/intelligence',
+  wrap((req, res) => {
+    const data = skillIntelligence(toInt(req.params.id));
+    if (!data) throw notFound('Employee not found');
+    res.json(data);
+  })
+);
+
+// ------------------------------------------- personalised learning
+router.get(
+  '/:id/learning',
+  wrap((req, res) => {
+    const data = recommendLearning(toInt(req.params.id));
+    if (!data) throw notFound('Employee not found');
+    res.json(data);
+  })
+);
+
+// ------------------------------------------------------ contributions
+router.get(
+  '/:id/contributions',
+  wrap((req, res) => {
+    const id = toInt(req.params.id);
+    if (!get('SELECT id FROM employees WHERE id = ?', id)) throw notFound('Employee not found');
+    res.json({ contributions: all('SELECT * FROM contributions WHERE employee_id = ? ORDER BY COALESCE(end_date, start_date) DESC, id DESC', id) });
+  })
+);
+
+router.post(
+  '/:id/contributions',
+  wrap((req, res) => {
+    const employeeId = toInt(req.params.id);
+    if (!get('SELECT id FROM employees WHERE id = ?', employeeId)) throw notFound('Employee not found');
+    const b = req.body ?? {};
+    requireFields(b, ['title']);
+    const recognition = ['peer', 'manager', 'award', 'client'].includes(b.recognition) ? b.recognition : null;
+    const id = insert('contributions', {
+      employee_id: employeeId,
+      title: b.title,
+      role: b.role || null,
+      project_ref: b.project_ref || null,
+      description: b.description || null,
+      impact_metric: b.impact_metric || null,
+      impact_value: b.impact_value || null,
+      hours: b.hours ? toInt(b.hours) : null,
+      recognition,
+      start_date: b.start_date || null,
+      end_date: b.end_date || null,
+      artifact_url: b.artifact_url || null,
+    });
+    res.status(201).json(get('SELECT * FROM contributions WHERE id = ?', id));
+  })
+);
+
+router.delete(
+  '/contributions/:contributionId',
+  wrap((req, res) => {
+    const id = toInt(req.params.contributionId);
+    if (!get('SELECT id FROM contributions WHERE id = ?', id)) throw notFound('Contribution not found');
+    run('DELETE FROM contributions WHERE id = ?', id);
+    res.json({ deleted: true, id });
   })
 );
 

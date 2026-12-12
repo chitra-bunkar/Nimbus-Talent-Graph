@@ -80,6 +80,15 @@ export function domainFit(employeeDept, roleName) {
 
 const round = (n, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
 
+/** Human-readable band for a compatibility score (UI only, not a score input). */
+export function compatibilityBand(score) {
+  if (score >= 85) return { label: 'Excellent', tone: 'emerald' };
+  if (score >= 75) return { label: 'Strong', tone: 'sky' };
+  if (score >= 65) return { label: 'Good', tone: 'indigo' };
+  if (score >= 55) return { label: 'Stretch', tone: 'amber' };
+  return { label: 'Low', tone: 'rose' };
+}
+
 export function loadProject(projectId) {
   const project = get('SELECT * FROM projects WHERE id = ?', projectId);
   if (!project) return null;
@@ -246,6 +255,7 @@ export function scoreEmployee(employee, requirements, roles) {
     employee,
     score: round(score, 2),
     rank: 0,
+    compatibility: compatibilityBand(score),
     ...breakdown,
     best_role: bestRole,
     role_coverage: round(bestRoleCoverage),

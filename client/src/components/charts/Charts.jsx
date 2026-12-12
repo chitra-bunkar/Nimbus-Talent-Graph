@@ -99,8 +99,7 @@ export function TopSkillsChart({ data, height = 280 }) {
   );
 }
 
-export function ScoreRadar({ result, height = 220 }) {
-  const rows = [
+export function ScoreRadar({ result, height = 220 }) {  const rows = [
     { axis: 'Coverage', value: Math.round((result.coverage ?? 0) * 100) },
     { axis: 'Proficiency', value: Math.round((result.proficiency_fit ?? 0) * 100) },
     { axis: 'Evidence', value: Math.round((result.evidence_quality ?? 0) * 100) },
@@ -115,6 +114,37 @@ export function ScoreRadar({ result, height = 220 }) {
         <Radar dataKey="value" stroke="#4f46e5" fill="#4f46e5" fillOpacity={0.25} />
         <Tooltip {...TT} />
       </RadarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Generic category radar for the employee skill-intelligence panel. */
+export function SkillRadar({ data, height = 240 }) {
+  const rows = (data ?? []).map((d) => ({ axis: pretty(d.axis), value: d.value }));
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <RadarChart data={rows} outerRadius="70%">
+        <PolarGrid stroke="#e2e8f0" />
+        <PolarAngleAxis dataKey="axis" tick={{ fontSize: 10, fill: "#64748b" }} />
+        <Radar dataKey="value" stroke="#0ea5e9" fill="#0ea5e9" fillOpacity={0.28} />
+        <Tooltip {...TT} />
+      </RadarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Horizontal proficiency bars used in the intelligence panel. */
+export function CategoryLevels({ data, height = 240 }) {
+  const rows = (data ?? []).map((d) => ({ name: pretty(d.category), level: d.avg_level, count: d.count }));
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 16, left: 4, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+        <XAxis type="number" domain={[0, 4]} ticks={[1, 2, 3, 4]} tick={{ fontSize: 11, fill: "#94a3b8" }} />
+        <YAxis type="category" dataKey="name" width={92} tick={{ fontSize: 11, fill: "#64748b" }} />
+        <Tooltip {...TT} />
+        <Bar dataKey="level" radius={[0, 6, 6, 0]} fill="#8b5cf6" />
+      </BarChart>
     </ResponsiveContainer>
   );
 }

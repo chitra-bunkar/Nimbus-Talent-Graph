@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Eye, Sparkles, XCi
 import { Avatar, Badge, ProgressBar } from '../ui/primitives.jsx';
 import { ProgressRing } from '../ui/ProgressRing.jsx';
 import { ProficiencyDots, SourceBadge } from '../skills/SkillBadge.jsx';
-import { AVAILABILITY_LABELS, AVAILABILITY_TONE, levelName, scoreTone } from '../../lib/format.js';
+import { AVAILABILITY_LABELS, AVAILABILITY_TONE, levelName, scoreTone, compatibilityBand } from '../../lib/format.js';
 
 export function HiddenTalentBadge({ reason, compact = false }) {
   if (compact)
@@ -75,6 +75,9 @@ export function MatchCard({ result, defaultOpen = false }) {
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge tone={AVAILABILITY_TONE[emp.availability] ?? 'slate'}>{AVAILABILITY_LABELS[emp.availability]}</Badge>
               {result.best_role ? <Badge tone="indigo">Best fit: {result.best_role}</Badge> : null}
+              <Badge tone={(result.compatibility ?? compatibilityBand(result.score)).tone}>
+                {result.compatibility?.label ?? compatibilityBand(result.score).label} fit
+              </Badge>
             </div>
           </div>
         </div>

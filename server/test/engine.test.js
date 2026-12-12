@@ -14,6 +14,9 @@ const { extractSkillsFromText } = await import('../src/services/extractor.rule.j
 const { matchProject, WEIGHTS } = await import('../src/services/matcher.js');
 const { analyzeGaps } = await import('../src/services/gapAnalyzer.js');
 const { extractionAccuracy } = await import('../src/services/metrics.js');
+const { recommendLearning } = await import('../src/services/learning.js');
+const { skillIntelligence } = await import('../src/services/intelligence.js');
+const { workforceAnalytics } = await import('../src/services/analytics.js');
 
 migrate({ fresh: true });
 
@@ -133,8 +136,70 @@ test('employees can be created, read, updated and deleted through the data layer
   assert.equal(get('SELECT id FROM employees WHERE id = ?', id), undefined);
 });
 
-test.after(() => {
-  try {
+test('personalised learning recommendations follow live project demand', () => {
+  const result = recommendLearning(2);
+  assert.equal(result.employee.full_name, 'Priya Raghavan');
+  assert.ok(result.recommendations.length > 0);
+  for (const r of result.recommendations) {
+    assert.ok(r.skill, 'every recommendation names a skill');
+    assert.ok(r.reasons.length > 0, 'every recommendation has a reason');
+    assert.ok(Array.isArray(r.resources));
+  }
+  for (let i = 1; i < result.recommendations.length; i++) {
+    assert.ok(result.recommendations[i - 1].priority >= result.recommendations[i].priority, 'sorted by priority');
+  }
+  // a skill she lacks for an open project must be suggested
+  const missing = result.recommendations.find((r) => r.skill === 'Data Engineering');
+  assert.ok(missing, 'Data Engineering is required by the open project and she lacks it');
+  assert.ok(missing.reasons.some((x) => x.key === 'missing_skill'));
+});
+
+test('learning enrollments persist and can be completed', async () => {
+  const { get, insert } = await import('../src/db/connection.js');
+  const resource = get('SELECT id FROM learning_resources ORDER BY id LIMIT 1');
+  const id = insert('learning_enrollments', { employee_id: 2, resource_id: resource.id, status: 'in_progress' });
+  assert.equal(get('SELECT status FROM learning_enrollments WHERE id = ?', id).status, 'in_progress');
+  const { run } = await import('../src/db/connection.js');
+  run(`UPDATE learning_enrollments SET status = 'completed' WHERE id = ?`, id);
+  assert.equal(get('SELECT status FROM learning_enrollments WHERE id = ?', id).status, 'completed');
+  const after = recommendLearning(2);
+  assert.ok(after.summary.completed >= 1);
+});
+
+test('skill intelligence totals are internally consistent', () => {
+  const intel = skillIntelligence(2);
+  const t = intel.totals;
+  assert.equal(t.skills, intel.categories.reduce((s, c) => s + c.count, 0));
+  assert.ok(t.verified > 0);
+  assert.ok(t.verified + t.self_reported <= t.skills);
+  assert.ok(t.avg_evidence > 0 && t.avg_evidence <= 1);
+  assert.ok(intel.radar.length > 0 && intel.radar.every((r) => r.value >= 0 && r.value <= 100));
+  assert.ok(intel.is_hidden_talent, 'Priya is the hidden-talent example');
+});
+
+test('workforce analytics adds up', () => {
+  const a = workforceAnalytics();
+  assert.equal(a.kpis.headcount, 60);
+  const capacityTotal = Object.values(a.capacity).reduce((s, n) => s + n, 0);
+  assert.equal(capacityTotal, 60, 'every employee is in exactly one capacity bucket');
+  assert.equal(a.kpis.available_any, a.capacity.available_now + a.capacity.available_4_weeks + a.capacity.available_8_weeks);
+  assert.ok(a.supply_demand.length > 0);
+  assert.ok(a.supply_demand.every((s) => ['critical', 'at_risk', 'covered'].includes(s.severity)));
+  assert.ok(a.supply_demand.every((s) => s.ready <= s.at_level && s.at_level <= s.holders));
+  assert.ok(a.supply_demand.some((s) => s.severity === 'critical'), 'the scarce requirement shows as critical');
+  assert.ok(a.charts.by_department.reduce((s, d) => s + d.count, 0) === 60);
+  assert.ok(a.dept_capability.every((d) => d.avg_level >= 1 && d.avg_level <= 4));
+});
+
+test('contributions are seeded with impact evidence', async () => {
+  const { get } = await import('../src/db/connection.js');
+  const count = get('SELECT COUNT(*) AS c FROM contributions').c;
+  assert.ok(count >= 8);
+  const withImpact = get(`SELECT COUNT(*) AS c FROM contributions WHERE impact_value IS NOT NULL`).c;
+  assert.ok(withImpact >= 5);
+});
+
+test.after(() => {  try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   } catch {
     /* windows file locks are harmless in tests */

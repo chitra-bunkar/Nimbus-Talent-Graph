@@ -28,6 +28,18 @@ Nimbus fixes four things:
 4. **Train / Move / Hire engine.** Gap analysis recommends the cheapest internal option first, and only suggests hiring when the company genuinely lacks the skill.
 5. **Human in the loop.** AI recommends; a manager approves. Assignments move `proposed → approved / rejected`.
 
+### Talent Exchange upgrade
+
+In addition to the core modules, the app now ships:
+
+- **Compatibility bands** on every match (Excellent / Strong / Good / Stretch).
+- **Employee skill intelligence** (`/employees/:id` → Intelligence): capability radar, evidence quality, hidden categories, growth areas, live demand coverage.
+- **Project portfolio & contribution tracking**: impact metrics, hours and recognition per contribution, logged per employee.
+- **Personalised learning recommendations**: derived from open project requirements, current levels, interests and hidden-talent signals, with a real catalogue you can enrol in and complete.
+- **Advanced talent search**: filter by skill category, minimum proficiency, verified-only, evidence source, and sort by skills/verified/availability.
+- **Workforce analytics** (`/analytics`): capacity, capability heatmap, supply vs demand per skill, scarce skills, evidence mix, hidden talent by department.
+- **Demo login** (`/login`) with HR and employee views.
+
 ---
 
 ## Tech stack
@@ -192,6 +204,14 @@ Nimbus Retail · 60 synthetic employees · 55 canonical skills · 220+ aliases.
 | GET | `/api/projects/:id/staffing` | Fill rate, roles, assignments |
 | POST/PATCH | `/api/assignments` | Propose / approve / reject |
 | GET | `/api/metrics` | Measured + computed success metrics |
+| GET | `/api/analytics/workforce` | Workforce analytics: capacity, supply vs demand, heatmap |
+| GET | `/api/learning/resources` | Learning catalogue |
+| POST/PATCH/DELETE | `/api/learning/enrollments` | Track learning progress |
+| GET | `/api/employees/:id/intelligence` | Per-employee skill intelligence |
+| GET | `/api/employees/:id/learning` | Personalised learning recommendations |
+| GET/POST | `/api/employees/:id/contributions` | Project contribution log |
+
+Advanced talent search uses `GET /api/employees` with `q, department, availability, skill, category, min_level, verified, source, sort`.
 
 ---
 

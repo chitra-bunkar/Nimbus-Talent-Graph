@@ -192,3 +192,54 @@ CREATE INDEX IF NOT EXISTS idx_role_project ON project_roles(project_id);
 CREATE INDEX IF NOT EXISTS idx_match_project ON match_results(project_id);
 CREATE INDEX IF NOT EXISTS idx_assign_project ON assignments(project_id);
 CREATE INDEX IF NOT EXISTS idx_alias_skill  ON skill_aliases(skill_id);
+
+-- ============================================================================
+--  Talent Exchange upgrade (additive; safe on existing databases)
+-- ============================================================================
+
+-- Contribution tracking: what a person actually delivered on a project,
+-- with the impact and how it was recognised.
+CREATE TABLE IF NOT EXISTS contributions (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_id  INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  title        TEXT    NOT NULL,
+  role         TEXT,
+  project_ref  TEXT,
+  description  TEXT,
+  impact_metric TEXT,
+  impact_value TEXT,
+  hours        INTEGER,
+  recognition  TEXT CHECK (recognition IN ('peer','manager','award','client')),
+  start_date   TEXT,
+  end_date     TEXT,
+  artifact_url TEXT,
+  created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Catalogue of learning content, one row per course/certification.
+CREATE TABLE IF NOT EXISTS learning_resources (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  title       TEXT    NOT NULL,
+  provider    TEXT,
+  url         TEXT,
+  skill_id    INTEGER REFERENCES skills(id) ON DELETE CASCADE,
+  level       INTEGER CHECK (level BETWEEN 1 AND 4),
+  hours       INTEGER,
+  cost_type   TEXT    NOT NULL DEFAULT 'free' CHECK (cost_type IN ('free','freemium','paid')),
+  description TEXT
+);
+
+-- An employee's progress on a learning resource.
+CREATE TABLE IF NOT EXISTS learning_enrollments (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  resource_id INTEGER NOT NULL REFERENCES learning_resources(id) ON DELETE CASCADE,
+  status      TEXT    NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','in_progress','completed')),
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (employee_id, resource_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_contrib_employee ON contributions(employee_id);
+CREATE INDEX IF NOT EXISTS idx_lr_skill         ON learning_resources(skill_id);
+CREATE INDEX IF NOT EXISTS idx_le_employee      ON learning_enrollments(employee_id);

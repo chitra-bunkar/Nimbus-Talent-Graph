@@ -16,6 +16,8 @@ import assignmentsRouter from './routes/assignments.js';
 import dashboardRouter from './routes/dashboard.js';
 import metricsRouter from './routes/metrics.js';
 import metaRouter from './routes/meta.js';
+import learningRouter from './routes/learning.js';
+import analyticsRouter from './routes/analytics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,6 +42,8 @@ app.use('/api/assignments', assignmentsRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/metrics', metricsRouter);
 app.use('/api/meta', metaRouter);
+app.use('/api/learning', learningRouter);
+app.use('/api/analytics', analyticsRouter);
 
 // Serve the built React app when the API runs as a long-lived process
 // (local `npm start` or a single-service host). On Vercel the CDN serves it.

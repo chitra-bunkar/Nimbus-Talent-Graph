@@ -8,6 +8,7 @@ import { Avatar, Badge, Button, Card, CardHeader, ProgressBar } from '../compone
 import { ConfirmDialog, EmptyState, ErrorState, PageSkeleton, Toast } from '../components/ui/feedback.jsx';
 import { ProficiencyDots, SourceBadge } from '../components/skills/SkillBadge.jsx';
 import SkillFormModal, { ExperienceFormModal } from '../components/employees/SkillFormModal.jsx';
+import LearningPanel from '../components/employees/LearningPanel.jsx';
 import { useSession } from '../context/SessionContext.jsx';
 import { AVAILABILITY_LABELS, AVAILABILITY_TONE, shortDate } from '../lib/format.js';
 
@@ -23,6 +24,7 @@ export default function Portal() {
   const profile = useApi(() => api.get(`/employees/${id}`), [id], { skip: !id });
   const meta = useApi(() => api.get('/meta'));
   const opportunities = useApi(() => api.get(`/employees/${id}/opportunities`), [id], { skip: !id });
+  const learning = useApi(() => api.get(`/employees/${id}/learning`), [id], { skip: !id });
 
   if (isHr) {
     return (
@@ -186,6 +188,16 @@ export default function Portal() {
           </Card>
         </div>
       </div>
+
+      {learning.loading ? (
+        <Card className="mt-4 p-6 text-sm text-ink-400">Building your learning recommendations…</Card>
+      ) : learning.error ? (
+        <Card className="mt-4"><ErrorState error={learning.error} onRetry={learning.refetch} /></Card>
+      ) : learning.data ? (
+        <div className="mt-4">
+          <LearningPanel data={learning.data} employeeId={e.id} onChange={learning.refetch} onToast={setToast} />
+        </div>
+      ) : null}
 
       <SkillFormModal open={skillModal.open} row={skillModal.row} skillRow={skillModal.row} onClose={() => setSkillModal({ open: false, row: null })} onSaved={profile.refetch} employeeId={e.id} meta={meta.data} toast={setToast} />
       <ExperienceFormModal open={expModal.open} kind={expModal.kind} onClose={() => setExpModal({ open: false, kind: 'project' })} onSaved={profile.refetch} employeeId={e.id} toast={setToast} />

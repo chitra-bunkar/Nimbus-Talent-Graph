@@ -14,6 +14,7 @@ import SkillGaps from './pages/SkillGaps.jsx';
 import Staffing from './pages/Staffing.jsx';
 import Portal from './pages/Portal.jsx';
 import Metrics from './pages/Metrics.jsx';
+import Analytics from './pages/Analytics.jsx';
 import { Compass } from 'lucide-react';
 
 function RequireAuth() {
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="projects/:id/staffing" element={<Staffing />} />
             <Route path="portal" element={<Portal />} />
             <Route path="metrics" element={<Metrics />} />
+            <Route path="analytics" element={<Analytics />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

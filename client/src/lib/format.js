@@ -47,6 +47,19 @@ export const initials = (name = '') =>
 
 export const scoreTone = (score) => (score >= 80 ? 'emerald' : score >= 65 ? 'sky' : score >= 50 ? 'amber' : 'rose');
 
+/** Badge tone for a 1-4 proficiency level. */
+export const proficiencyTone = (level) => (level >= 4 ? 'emerald' : level >= 3 ? 'indigo' : level >= 2 ? 'sky' : 'amber');
+
+/** Same bands as the API, so cached match rows render consistently. */
+export const compatibilityBand = (score) => {
+  const s = Number(score) || 0;
+  if (s >= 85) return { label: 'Excellent', tone: 'emerald' };
+  if (s >= 75) return { label: 'Strong', tone: 'sky' };
+  if (s >= 65) return { label: 'Good', tone: 'indigo' };
+  if (s >= 55) return { label: 'Stretch', tone: 'amber' };
+  return { label: 'Low', tone: 'rose' };
+};
+
 export const shortDate = (d) => {
   if (!d) return '—';
   const date = new Date(d);
