@@ -1,0 +1,17 @@
+# Render blueprint for the API (free web service).
+# Frontend goes to Vercel; this hosts the Express + SQLite backend.
+services:
+  - type: web
+    name: nimbus-talent-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.0.0
+      # set this in the Render dashboard if you have a Gemini key (optional)
+      - key: GEMINI_API_KEY
+        sync: false

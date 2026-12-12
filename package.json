@@ -1,0 +1,21 @@
+{
+  "name": "nimbus-talent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nimbus Talent Graph - AI-powered internal talent intelligence platform (Human Capital Exchange)",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix client install && npm run seed",
+    "seed": "node server/src/db/migrate.js --fresh",
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "start": "npm --prefix server start",
+    "build": "npm --prefix client run build",
+    "test": "node --test server/test/*.test.js",
+    "eval": "node scripts/eval-extraction.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
