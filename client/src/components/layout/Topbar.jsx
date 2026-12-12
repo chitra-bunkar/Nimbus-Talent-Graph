@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Menu, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, ShieldCheck, UserRound } from 'lucide-react';
 import { useSession } from '../../context/SessionContext.jsx';
 import { Avatar, Badge, SearchInput } from '../ui/primitives.jsx';
 
 export default function Topbar({ onMenu }) {
-  const { isHr, role, setRole, currentEmployee, employees, setEmployeeId } = useSession();
+  const { isHr, role, setRole, currentEmployee, employees, setEmployeeId, signOut } = useSession();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -84,6 +84,18 @@ export default function Topbar({ onMenu }) {
                   </option>
                 ))}
               </select>
+              <div className="mt-1 border-t border-ink-100 p-1.5">
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    signOut();
+                    navigate('/login', { replace: true });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink-600 hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <LogOut size={15} /> Sign out
+                </button>
+              </div>
             </div>
           ) : null}
         </div>

@@ -1,6 +1,7 @@
-import { Route, Routes, Link } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, Link } from 'react-router-dom';
 import Layout from './components/layout/Layout.jsx';
-import { SessionProvider } from './context/SessionContext.jsx';
+import { SessionProvider, useSession } from './context/SessionContext.jsx';
+import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Employees from './pages/Employees.jsx';
 import EmployeeProfile from './pages/EmployeeProfile.jsx';
@@ -14,6 +15,11 @@ import Staffing from './pages/Staffing.jsx';
 import Portal from './pages/Portal.jsx';
 import Metrics from './pages/Metrics.jsx';
 import { Compass } from 'lucide-react';
+
+function RequireAuth() {
+  const { signedIn } = useSession();
+  return signedIn ? <Outlet /> : <Navigate to="/login" replace />;
+}
 
 function NotFound() {
   return (
@@ -30,20 +36,23 @@ export default function App() {
   return (
     <SessionProvider>
       <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="employees" element={<Employees />} />
-          <Route path="employees/:id" element={<EmployeeProfile />} />
-          <Route path="discovery" element={<Discovery />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="projects/new" element={<ProjectIntake />} />
-          <Route path="projects/:id" element={<ProjectDetail />} />
-          <Route path="projects/:id/match" element={<Matching />} />
-          <Route path="projects/:id/gaps" element={<SkillGaps />} />
-          <Route path="projects/:id/staffing" element={<Staffing />} />
-          <Route path="portal" element={<Portal />} />
-          <Route path="metrics" element={<Metrics />} />
-          <Route path="*" element={<NotFound />} />
+        <Route path="login" element={<Login />} />
+        <Route element={<RequireAuth />}>
+          <Route element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="employees" element={<Employees />} />
+            <Route path="employees/:id" element={<EmployeeProfile />} />
+            <Route path="discovery" element={<Discovery />} />
+            <Route path="projects" element={<Projects />} />
+            <Route path="projects/new" element={<ProjectIntake />} />
+            <Route path="projects/:id" element={<ProjectDetail />} />
+            <Route path="projects/:id/match" element={<Matching />} />
+            <Route path="projects/:id/gaps" element={<SkillGaps />} />
+            <Route path="projects/:id/staffing" element={<Staffing />} />
+            <Route path="portal" element={<Portal />} />
+            <Route path="metrics" element={<Metrics />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
       </Routes>
     </SessionProvider>

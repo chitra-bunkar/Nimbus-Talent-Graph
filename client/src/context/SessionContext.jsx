@@ -4,18 +4,19 @@ import { api } from '../lib/api.js';
 
 const SessionContext = createContext(null);
 
-const STORAGE_KEY = 'nimbus.session.v1';
+const STORAGE_KEY = 'nimbus.session.v2';
+const DEFAULT = { role: 'hr', employeeId: 2, signedIn: false };
 
 /**
- * Demo identity switcher (no passwords).
- * role: 'hr' | 'employee'; employeeId is only used in the employee role.
+ * Demo identity switcher (no passwords, no real authentication).
+ * role: 'hr' | 'employee'  ·  employeeId is only used in the employee role.
  */
 export function SessionProvider({ children }) {
   const [session, setSession] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { role: 'hr', employeeId: 2 };
+      return { ...DEFAULT, ...(JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}) };
     } catch {
-      return { role: 'hr', employeeId: 2 };
+      return DEFAULT;
     }
   });
 
@@ -32,9 +33,13 @@ export function SessionProvider({ children }) {
       ...session,
       setRole: (role) => setSession((s) => ({ ...s, role })),
       setEmployeeId: (employeeId) => setSession((s) => ({ ...s, employeeId: Number(employeeId) })),
+      signIn: ({ role = 'hr', employeeId } = {}) =>
+        setSession((s) => ({ ...s, role, employeeId: employeeId ? Number(employeeId) : s.employeeId, signedIn: true })),
+      signOut: () => setSession((s) => ({ ...s, signedIn: false })),
       employees,
       currentEmployee,
       isHr: session.role === 'hr',
+      signedIn: session.signedIn,
     };
   }, [session, people]);
 

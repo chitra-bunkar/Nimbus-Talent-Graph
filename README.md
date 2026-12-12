@@ -64,6 +64,8 @@ Then open:
 - App: **http://localhost:5173**
 - API: http://localhost:4000/api/health
 
+The app opens on a **demo login screen**: sign in as the HR Manager, or continue as any employee to see the Employee Portal. There are no real passwords and no real authentication.
+
 `npm run setup` installs the root, server and client dependencies and seeds the database with the 60-employee Nimbus Retail dataset.
 
 ### Other commands
