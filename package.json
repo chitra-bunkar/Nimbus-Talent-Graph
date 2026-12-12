@@ -15,7 +15,11 @@
   "devDependencies": {
     "concurrently": "^9.1.2"
   },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   }
 }

@@ -6,7 +6,6 @@ import { SKILLS } from './seed/skills.js';
 import { EMPLOYEES } from './seed/people.js';
 import { PROJECTS, INTERESTS } from './seed/projects.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const TABLES_IN_DELETE_ORDER = [
   'extraction_log', 'skill_gap_actions', 'interests', 'assignments',
   'match_results', 'match_runs', 'project_requirements', 'project_roles',
@@ -15,7 +14,9 @@ const TABLES_IN_DELETE_ORDER = [
 ];
 
 export function applySchema() {
-  const sql = fs.readFileSync(path.join(here, 'schema.sql'), 'utf8');
+  // new URL(...) is statically analysable, so serverless bundlers include the file
+  const schemaPath = fileURLToPath(new URL('./schema.sql', import.meta.url));
+  const sql = fs.readFileSync(schemaPath, 'utf8');
   db.exec(sql);
 }
 

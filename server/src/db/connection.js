@@ -7,7 +7,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = path.resolve(here, '../../data');
 export const DB_PATH = process.env.DATABASE_PATH || path.join(DATA_DIR, 'nimbus.db');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+// Create the directory of whichever database path is in use (on serverless
+// hosts the writable location is /tmp, not the project folder).
+fs.mkdirSync(path.dirname(path.resolve(DB_PATH)), { recursive: true });
 
 export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA foreign_keys = ON;');
