@@ -220,22 +220,32 @@ git push -u origin main
 
 `.gitignore` already excludes `node_modules`, the SQLite database and `.env`.
 
-## Deploy
+## Deploy to Vercel (single project, live at nimbus-talent.vercel.app)
 
-### Frontend → Vercel
-1. Push the repo to GitHub.
-2. In Vercel: **Add New → Project → Import** the repo.
-3. **Root Directory: `client`** · Framework preset: **Vite**.
-4. Add environment variable `VITE_API_URL` = `https://<your-render-service>.onrender.com/api`.
-5. Deploy. `client/vercel.json` handles SPA routing.
+The whole app deploys as **one Vercel project** from the repository root:
 
-### Backend → Render (free web service)
-1. Render → **New → Web Service**, connect the same repo.
-2. **Root Directory: `server`** · Build: `npm install` · Start: `npm start`.
-3. Add env var `GEMINI_API_KEY` if you want AI extraction (optional).
-4. Copy the service URL into `VITE_API_URL` on Vercel.
+- `client/` is built to static files (`vercel.json` build).
+- `api/index.js` runs the Express API as a serverless function.
+- `vercel.json` sends `/api/*` to the function and everything else to the SPA.
+- The API auto-creates its schema and seeds an empty database on cold start,
+  using `DATABASE_PATH=/tmp/nimbus.db` (the only writable location on serverless).
 
-> The API auto-seeds an empty database on boot, so a free instance that restarts still has demo data. SQLite writes are ephemeral on the free tier — acceptable for a hackathon demo.
+```bash
+npm i -g vercel
+vercel login
+vercel link            # create/link the project
+vercel env add DATABASE_PATH production     # value: /tmp/nimbus.db
+vercel --prod
+```
+
+Or deploy from the dashboard: import the repo, leave the root directory as the
+repo root (no framework preset needed), add `DATABASE_PATH=/tmp/nimbus.db`, deploy.
+
+> **Serverless caveat:** SQLite in `/tmp` is per-instance, so reads always work
+> (the seed runs automatically) but writes such as approving an assignment can
+> reset when the function restarts. For fully persistent writes, host the API on a
+> long-lived server instead (Render free web service: Root Directory `server`,
+> build `npm install`, start `npm start`) and point `VITE_API_URL` at it.
 
 ---
 
